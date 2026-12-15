@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { productos } from '../lib/catalogo';
+import { u } from '../lib/url';
+---
+
+<Base titulo="Mis favoritos" descripcion="Productos que guardaste en este dispositivo." noindex>
+  <div class="wrap section">
+    <div class="section-head">
+      <h1>Mis favoritos</h1>
+      <button type="button" class="btn ghost" data-clear hidden>Vaciar lista</button>
+    </div>
+    <p class="muted">Tu lista se guarda solo en este navegador. No necesitas cuenta.</p>
+
+    <div class="grid" data-fav-grid>
+      {productos.map((p) => <ProductCard p={p} />)}
+    </div>
+
+    <div class="empty" data-fav-empty hidden>
+      <p>Todavía no has guardado productos.</p>
+      <a class="btn primary" href={u('/catalogo/')}>Explorar el catálogo</a>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { leer, vaciar, EVENTO } from '../scripts/wishlist';
+  const grid = document.querySelector<HTMLElement>('[data-fav-grid]')!;
+  const cards = new Map(
+    [...grid.querySelectorAll<HTMLElement>('.card')].map((c) => [c.dataset.id!, c]),
+  );
+  const empty = document.querySelector<HTMLElement>('[data-fav-empty]')!;
+  const clear = document.querySelector<HTMLButtonElement>('[data-clear]')!;
+
+  function mostrar() {
+    const ids = leer().filter((id) => cards.has(id));
+    cards.forEach((c) => (c.hidden = true));
+    // Respeta el orden de la lista (lo último guardado, primero).
+    ids.forEach((id) => {
+      const c = cards.get(id)!;
+      c.hidden = false;
+      grid.appendChild(c);
+    });
+    empty.hidden = ids.length > 0;
+    clear.hidden = ids.length === 0;
+    grid.classList.add('ready');
+  }
+  clear.addEventListener('click', () => {
+    if (confirm('¿Vaciar tu lista de favoritos?')) vaciar();
+  });
+  window.addEventListener(EVENTO, mostrar);
+  window.addEventListener('storage', mostrar);
+  mostrar();
+</script>
+
+<style>
+  /* Evita mostrar todo el catálogo un instante antes de leer la lista. */
+  [data-fav-grid]:not(.ready) :global(.card) { display: none; }
+</style>

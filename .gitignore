@@ -1,0 +1,10 @@
+dist/
+.astro/
+node_modules/
+.env
+.env.*
+.vercel/
+.DS_Store
+
+# Configuración local de Claude Code
+.claude/

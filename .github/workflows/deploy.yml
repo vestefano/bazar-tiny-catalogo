@@ -1,0 +1,40 @@
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Instalar, compilar y subir el sitio
+        uses: withastro/action@v6
+        env:
+          # Dirección pública del sitio. Si más adelante usas un dominio propio, crea en
+          # Settings → Secrets and variables → Actions → Variables:
+          #   SITE_URL = https://tu-dominio.com   y   BASE_PATH = /
+          SITE_URL: ${{ vars.SITE_URL || 'https://vestefano.github.io' }}
+          BASE_PATH: ${{ vars.BASE_PATH || '/bazar-tiny-catalogo' }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v5

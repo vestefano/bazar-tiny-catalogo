@@ -1,0 +1,20 @@
+---
+interface Props {
+  items: { nombre: string; href?: string }[];
+}
+const { items } = Astro.props;
+---
+
+<nav class="crumbs" aria-label="Ruta de navegación">
+  <ol>
+    {
+      items.map((it, i) =>
+        it.href && i < items.length - 1 ? (
+          <li><a href={it.href}>{it.nombre}</a></li>
+        ) : (
+          <li aria-current="page">{it.nombre}</li>
+        ),
+      )
+    }
+  </ol>
+</nav>

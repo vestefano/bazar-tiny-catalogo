@@ -1,0 +1,38 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { SITE } from '../../config';
+import { categorias, productosDeCategoria, type Categoria } from '../../lib/catalogo';
+import { u, rutaCategoria } from '../../lib/url';
+import { ldListado, ldMigas } from '../../lib/seo';
+
+export const getStaticPaths = (() =>
+  categorias.map((c) => ({ params: { slug: c.slug }, props: { c } }))) satisfies GetStaticPaths;
+
+const { c } = Astro.props as { c: Categoria };
+const lista = productosDeCategoria(c.slug);
+const descripcion =
+  c.descripcion || `${c.nombre} para comprar y enviar a Cuba. ${lista.length} productos disponibles en ${SITE.nombre}.`;
+const migas = [
+  { nombre: 'Inicio', href: '/' },
+  { nombre: c.nombre, href: `/categoria/${c.slug}/` },
+];
+---
+
+<Base
+  titulo={`${c.nombre} para Cuba`}
+  descripcion={descripcion}
+  imagen={lista[0]?.imagenes[0]}
+  jsonLd={[ldListado(c.nombre, lista, Astro.site), ldMigas(migas, Astro.site)]}
+>
+  <div class="wrap section">
+    <Breadcrumbs items={[{ nombre: 'Inicio', href: u('/') }, { nombre: c.nombre, href: rutaCategoria(c.slug) }]} />
+    <h1>{c.nombre}</h1>
+    {c.descripcion && <p class="lead">{c.descripcion}</p>}
+    <div class="grid">
+      {lista.map((p, i) => <ProductCard p={p} eager={i < 4} />)}
+    </div>
+  </div>
+</Base>

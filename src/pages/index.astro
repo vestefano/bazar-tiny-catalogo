@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { SITE } from '../config';
+import { productos, categorias, productosDeCategoria } from '../lib/catalogo';
+import { u, rutaCategoria } from '../lib/url';
+import { ldOrganizacion } from '../lib/seo';
+
+const destacados = (productos.some((p) => p.destacado) ? productos.filter((p) => p.destacado) : productos).slice(0, 8);
+---
+
+<Base jsonLd={ldOrganizacion(Astro.site)}>
+  <section class="hero">
+    <div class="wrap">
+      <h1>{SITE.eslogan}</h1>
+      <p>{SITE.descripcion}</p>
+      <div class="hero-actions">
+        <a class="btn primary" href={u('/catalogo/')}>Ver todos los productos</a>
+        <a class="btn ghost" href="#como-comprar">¿Cómo comprar?</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <h2>Categorías</h2>
+    <ul class="cat-grid">
+      {
+        categorias.map((c) => (
+          <li>
+            <a class="cat-tile" href={rutaCategoria(c.slug)}>
+              <strong>{c.nombre}</strong>
+              <span>{productosDeCategoria(c.slug).length} productos</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="wrap section">
+    <div class="section-head">
+      <h2>Productos destacados</h2>
+      <a href={u('/catalogo/')}>Ver todo →</a>
+    </div>
+    <div class="grid">
+      {destacados.map((p, i) => <ProductCard p={p} eager={i < 4} />)}
+    </div>
+  </section>
+
+  <section id="como-comprar" class="wrap section how">
+    <h2>¿Cómo comprar para Cuba?</h2>
+    <ol class="steps">
+      <li><strong>Elige el producto.</strong> Explora el catálogo por categorías o usa el buscador.</li>
+      <li><strong>Escoge la tienda.</strong> En cada producto verás en qué tiendas está disponible.</li>
+      <li><strong>Compra y envía.</strong> Finaliza la compra en la tienda elegida y la entrega se hace en Cuba.</li>
+    </ol>
+    <p class="muted">¿Aún lo estás pensando? Pulsa el corazón para guardar productos en <a href={u('/favoritos/')}>tus favoritos</a>; se quedan guardados en este dispositivo.</p>
+  </section>
+</Base>

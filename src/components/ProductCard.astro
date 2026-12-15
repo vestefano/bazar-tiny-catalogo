@@ -1,0 +1,42 @@
+---
+import type { Producto } from '../lib/catalogo';
+import { categoriaPorSlug } from '../lib/catalogo';
+import { u, precio, rutaProducto } from '../lib/url';
+import WishButton from './WishButton.astro';
+
+interface Props {
+  p: Producto;
+  eager?: boolean;
+}
+const { p, eager = false } = Astro.props;
+const cat = categoriaPorSlug(p.categoria);
+const img = p.imagenes[0] ?? '/img/placeholder.svg';
+const busqueda = [p.nombre, cat?.nombre, p.marca, ...p.etiquetas, p.descripcionCorta]
+  .filter(Boolean)
+  .join(' ')
+  .toLowerCase();
+---
+
+<article class="card" data-id={p.id} data-cat={p.categoria} data-search={busqueda}>
+  <a class="card-img" href={rutaProducto(p.id)} tabindex="-1" aria-hidden="true">
+    <img
+      src={u(img)}
+      alt={p.nombre}
+      width="400"
+      height="400"
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      onerror={`this.onerror=null;this.src='${u('/img/placeholder.svg')}'`}
+    />
+  </a>
+  <WishButton id={p.id} nombre={p.nombre} compact />
+  <div class="card-body">
+    {cat && <span class="card-cat">{cat.nombre}</span>}
+    <h3 class="card-title"><a href={rutaProducto(p.id)}>{p.nombre}</a></h3>
+    <p class="card-desc">{p.descripcionCorta}</p>
+    <div class="card-foot">
+      {p.precio != null ? <span class="price">{p.precioVaria && <small>desde </small>}{precio(p.precio)}</span> : <span />}
+      <span class="stores">{p.tiendas.length} {p.tiendas.length === 1 ? 'tienda' : 'tiendas'}</span>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,125 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import WishButton from '../../components/WishButton.astro';
+import { productos, categoriaPorSlug, relacionados, type Producto } from '../../lib/catalogo';
+import { u, precio, rutaCategoria } from '../../lib/url';
+import { ldMigas, ldProducto } from '../../lib/seo';
+
+export const getStaticPaths = (() =>
+  productos.map((p) => ({ params: { slug: p.id }, props: { p } }))) satisfies GetStaticPaths;
+
+const { p } = Astro.props as { p: Producto };
+const cat = categoriaPorSlug(p.categoria);
+const imagenes = p.imagenes.length ? p.imagenes : ['/img/placeholder.svg'];
+const parrafos = p.descripcion.split(/\n\s*\n/).filter(Boolean);
+const otros = relacionados(p);
+const migas = [
+  { nombre: 'Inicio', href: '/' },
+  ...(cat ? [{ nombre: cat.nombre, href: `/categoria/${cat.slug}/` }] : []),
+  { nombre: p.nombre, href: `/producto/${p.id}/` },
+];
+const titulo = `${p.nombre}${cat ? ` – ${cat.nombre}` : ''} con entrega en Cuba`;
+---
+
+<Base
+  titulo={titulo}
+  descripcion={p.descripcionCorta}
+  imagen={imagenes[0]}
+  tipo="product"
+  jsonLd={[ldProducto(p, cat, Astro.site), ldMigas(migas, Astro.site)]}
+>
+  <div class="wrap section">
+    <Breadcrumbs items={migas.map((m) => ({ nombre: m.nombre, href: u(m.href) }))} />
+
+    <div class="product">
+      <div class="gallery" data-gallery>
+        <img
+          class="gallery-main"
+          src={u(imagenes[0])}
+          alt={p.nombre}
+          width="600"
+          height="600"
+          fetchpriority="high"
+          onerror={`this.onerror=null;this.src='${u('/img/placeholder.svg')}'`}
+        />
+        {
+          imagenes.length > 1 && (
+            <div class="thumbs">
+              {imagenes.map((img, i) => (
+                <button type="button" data-src={u(img)} aria-label={`Ver imagen ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}>
+                  <img src={u(img)} alt="" width="72" height="72" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )
+        }
+      </div>
+
+      <div class="info">
+        {cat && <p class="card-cat"><a href={rutaCategoria(cat.slug)}>{cat.nombre}</a>{p.subfamilia && <> · {p.subfamilia}</>}</p>}
+        <h1>{p.nombre}</h1>
+        {p.marca && <p class="muted">Marca: {p.marca}</p>}
+        {p.precio != null && <p class="price big">{p.precioVaria && <small>desde </small>}{precio(p.precio)} <small>precio orientativo</small></p>}
+
+        <div class="buy">
+          <h2>Cómpralo en</h2>
+          {
+            p.tiendas.length ? (
+              <ul class="store-list">
+                {p.tiendas.map((t) => (
+                  <li>
+                    <a class="btn primary store" href={t.url} target="_blank" rel="noopener" data-store={t.nombre}>
+                      <span>Comprar en {t.nombre}</span>
+                      <span class="store-price">{t.precio != null && precio(t.precio)} <span aria-hidden="true">↗</span></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="muted">Este producto no tiene tiendas disponibles en este momento.</p>
+            )
+          }
+          <WishButton id={p.id} nombre={p.nombre} />
+        </div>
+
+        <div class="desc">
+          <h2>Descripción</h2>
+          {parrafos.map((t) => <p>{t}</p>)}
+        </div>
+
+        {
+          p.etiquetas.length > 0 && (
+            <ul class="tags">
+              {p.etiquetas.map((e) => (
+                <li><a href={`${u('/catalogo/')}?q=${encodeURIComponent(e)}`}>{e}</a></li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+    </div>
+
+    {
+      otros.length > 0 && (
+        <section class="section">
+          <h2>También te puede interesar</h2>
+          <div class="grid">{otros.map((o) => <ProductCard p={o} />)}</div>
+        </section>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  const main = document.querySelector<HTMLImageElement>('.gallery-main');
+  document.querySelectorAll<HTMLButtonElement>('.thumbs button').forEach((b, _, all) => {
+    b.addEventListener('click', () => {
+      if (main && b.dataset.src) main.src = b.dataset.src;
+      all.forEach((x) => x.removeAttribute('aria-current'));
+      b.setAttribute('aria-current', 'true');
+    });
+  });
+</script>

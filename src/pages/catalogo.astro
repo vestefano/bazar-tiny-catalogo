@@ -1,0 +1,75 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { productos, categorias } from '../lib/catalogo';
+import { u } from '../lib/url';
+import { ldListado, ldMigas } from '../lib/seo';
+
+const migas = [
+  { nombre: 'Inicio', href: '/' },
+  { nombre: 'Catálogo', href: '/catalogo/' },
+];
+---
+
+<Base
+  titulo="Catálogo de productos para Cuba"
+  descripcion="Todos nuestros productos para comprar y enviar a Cuba, organizados por categorías. Busca, compara y compra en la tienda que prefieras."
+  jsonLd={[ldListado('Catálogo', productos, Astro.site), ldMigas(migas, Astro.site)]}
+>
+  <div class="wrap section">
+    <Breadcrumbs items={migas.map((m) => ({ ...m, href: u(m.href) }))} />
+    <h1>Catálogo</h1>
+
+    <div class="filters" data-filters>
+      <label class="sr" for="q">Buscar</label>
+      <input id="q" type="search" placeholder="Buscar por nombre, categoría…" autocomplete="off" />
+      <label class="sr" for="cat">Categoría</label>
+      <select id="cat">
+        <option value="">Todas las categorías</option>
+        {categorias.map((c) => <option value={c.slug}>{c.nombre}</option>)}
+      </select>
+      <span class="muted" data-result-count aria-live="polite">{productos.length} productos</span>
+    </div>
+
+    <div class="grid" data-grid>
+      {productos.map((p, i) => <ProductCard p={p} eager={i < 4} />)}
+    </div>
+    <p class="empty" data-empty hidden>No encontramos productos con esa búsqueda.</p>
+  </div>
+</Base>
+
+<script>
+  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const q = document.getElementById('q') as HTMLInputElement;
+  const cat = document.getElementById('cat') as HTMLSelectElement;
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-grid] .card')];
+  const count = document.querySelector('[data-result-count]')!;
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+
+  const params = new URLSearchParams(location.search);
+  q.value = params.get('q') ?? '';
+  cat.value = params.get('cat') ?? '';
+  const header = document.getElementById('q-header') as HTMLInputElement | null;
+  if (header) header.value = q.value;
+
+  function aplicar() {
+    const palabras = norm(q.value).split(/\s+/).filter(Boolean);
+    let visibles = 0;
+    for (const c of cards) {
+      const texto = norm(c.dataset.search ?? '');
+      const ok = (!cat.value || c.dataset.cat === cat.value) && palabras.every((w) => texto.includes(w));
+      c.hidden = !ok;
+      if (ok) visibles++;
+    }
+    count.textContent = `${visibles} ${visibles === 1 ? 'producto' : 'productos'}`;
+    empty.hidden = visibles > 0;
+    const p = new URLSearchParams();
+    if (q.value) p.set('q', q.value);
+    if (cat.value) p.set('cat', cat.value);
+    history.replaceState(null, '', p.size ? `?${p}` : location.pathname);
+  }
+  q.addEventListener('input', aplicar);
+  cat.addEventListener('change', aplicar);
+  aplicar();
+</script>

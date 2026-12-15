@@ -1,0 +1,117 @@
+---
+import '../styles/global.css';
+import { SITE } from '../config';
+import { categorias } from '../lib/catalogo';
+import { u, abs, rutaCategoria } from '../lib/url';
+
+interface Props {
+  titulo?: string;
+  descripcion?: string;
+  imagen?: string;
+  tipo?: 'website' | 'product';
+  noindex?: boolean;
+  jsonLd?: object | object[];
+}
+
+const {
+  titulo,
+  descripcion = SITE.descripcion,
+  imagen = SITE.imagenSocial,
+  tipo = 'website',
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const tituloCompleto = titulo ? `${titulo} | ${SITE.nombre}` : `${SITE.nombre} – ${SITE.eslogan}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const imagenAbs = abs(imagen, Astro.site);
+const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const ruta = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang={SITE.idioma}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <link rel="icon" href={u('/favicon.svg')} type="image/svg+xml" />
+    <link rel="sitemap" href={u('/sitemap-index.xml')} />
+    <meta name="theme-color" content="#0f5e56" />
+
+    <meta property="og:type" content={tipo === 'product' ? 'product' : 'website'} />
+    <meta property="og:site_name" content={SITE.nombre} />
+    <meta property="og:locale" content={SITE.locale} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imagenAbs} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="logo" href={u('/')}>
+          <img src={u('/favicon.svg')} alt="" width="32" height="32" />
+          <span>{SITE.nombre}</span>
+        </a>
+        <form class="search" action={u('/catalogo/')} method="get" role="search">
+          <label class="sr" for="q-header">Buscar productos</label>
+          <input id="q-header" name="q" type="search" placeholder="Buscar productos…" autocomplete="off" />
+        </form>
+        <a class="wish-link" href={u('/favoritos/')} aria-label="Mis favoritos">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.5h2c.7-1.4 2.2-2.5 4.3-2.5 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>
+          <span>Favoritos</span>
+          <span class="badge" data-wish-count hidden>0</span>
+        </a>
+      </div>
+      <nav class="wrap cat-nav" aria-label="Categorías">
+        <a href={u('/catalogo/')} aria-current={ruta.startsWith(u('/catalogo/')) ? 'page' : undefined}>Todo</a>
+        {
+          categorias.map((c) => (
+            <a href={rutaCategoria(c.slug)} aria-current={ruta === rutaCategoria(c.slug) ? 'page' : undefined}>
+              {c.nombre}
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+
+    <main id="contenido">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <strong>{SITE.nombre}</strong>
+          <p>{SITE.eslogan}. Elige el producto aquí y finaliza la compra en la tienda que prefieras.</p>
+        </div>
+        <nav aria-label="Categorías del pie">
+          <strong>Categorías</strong>
+          <ul>{categorias.map((c) => <li><a href={rutaCategoria(c.slug)}>{c.nombre}</a></li>)}</ul>
+        </nav>
+        <div>
+          <strong>Contacto</strong>
+          <ul>
+            {SITE.whatsapp && <li><a href={`https://wa.me/${SITE.whatsapp}`} rel="noopener" target="_blank">WhatsApp</a></li>}
+            {SITE.email && <li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>}
+            <li><a href={u('/favoritos/')}>Mis favoritos</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="wrap fine">© {new Date().getFullYear()} {SITE.nombre}. Los precios son orientativos; el precio final lo indica cada tienda.</p>
+    </footer>
+
+    <script>
+      import { initWishlist } from '../scripts/wishlist';
+      initWishlist();
+    </script>
+  </body>
+</html>

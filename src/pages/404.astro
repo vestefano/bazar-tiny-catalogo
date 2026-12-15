@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { u } from '../lib/url';
+---
+
+<Base titulo="Página no encontrada" noindex>
+  <div class="wrap section empty">
+    <h1>No encontramos esta página</h1>
+    <p>Puede que el producto ya no esté disponible o que el enlace haya cambiado.</p>
+    <a class="btn primary" href={u('/catalogo/')}>Ir al catálogo</a>
+  </div>
+</Base>
